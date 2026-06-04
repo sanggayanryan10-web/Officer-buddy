@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Officer Buddy — Budget Office</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+:root {
+  --bg: #0a0c10;
+  --surface: #111318;
+  --surface2: #181c24;
+  --surface3: #1e2330;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  --accent: #4f8ef7;
+  --accent2: #7c5cbf;
+  --gold: #f5c542;
+  --teal: #2dd4bf;
+  --coral: #f87171;
+  --green: #4ade80;
+  --text: #f0f2f8;
+  --muted: #8892a4;
+  --muted2: #545d6e;
+  --radius: 14px;
+  --radius-sm: 8px;
+  --shadow: 0 8px 32px rgba(0,0,0,0.5);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:'DM Sans',sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh;
+  overflow-x:hidden;
+}
+
+/* Background grid */
+body::before{
+  content:'';
+  position:fixed;inset:0;
+  background-image:
+    linear-gradient(rgba(79,142,247,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(79,142,247,0.03) 1px, transparent 1px);
+  background-size:40px 40px;
+  pointer-events:none;
+  z-index:0;
+}
+
+.app-wrap{position:relative;z-index:1;max-width:1000px;margin:0 auto;padding:24px 20px 80px;}
+
+/* Header */
+.header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:20px 0 28px;
+  border-bottom:1px solid var(--border);
+  margin-bottom:28px;
+  animation:slideDown 0.6s cubic-bezier(.22,1,.36,1) both;
+}
+.header-left h1{
+  font-family:'Syne',sans-serif;
+  font-size:26px;font-weight:800;
+  background:linear-gradient(135deg,#fff 0%,var(--accent) 100%);
+  background-clip:text;
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  letter-spacing:-0.5px;
+}
+.header-left p{font-size:12px;color:var(--muted);margin-top:2px;letter-spacing:0.04em;text-transform:uppercase;}
+.time-badge{
+  font-family:'Syne',sans-serif;font-size:20px;font-weight:700;
+  color:var(--accent);letter-spacing:1px;
+  background:rgba(79,142,247,0.08);
+  border:1px solid rgba(79,142,247,0.2);
+  padding:8px 16px;border-radius:var(--radius-sm);
+}
+
+/* Tabs */
+.tabs{display:flex;gap:6px;margin-bottom:24px;background:var(--surface);padding:6px;border-radius:var(--radius);border:1px solid var(--border);animation:fadeUp 0.5s 0.1s both;}
+.tab{
+  flex:1;padding:10px 12px;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;
+  background:none;border:none;color:var(--muted);cursor:pointer;
+  border-radius:var(--radius-sm);transition:all 0.25s;position:relative;overflow:hidden;
+}
+.tab::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,var(--accent),var(--accent2));opacity:0;transition:opacity 0.25s;}
+.tab span{position:relative;z-index:1;}
+.tab.active{color:#fff;}
+.tab.active::before{opacity:1;}
+.tab:hover:not(.active){background:var(--surface2);color:var(--text);}
+
+/* Sections */
+.section{display:none;animation:fadeUp 0.4s cubic-bezier(.22,1,.36,1) both;}
+.section.active{display:block;}
+
+/* Cards */
+.card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:20px 22px;
+  margin-bottom:16px;
+  position:relative;
+  overflow:hidden;
+}
+.card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,0.08),transparent);
+}
+.card-title{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:14px;}
+
+/* Form elements */
+.field-row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px;}
+.field{display:flex;flex-direction:column;gap:5px;flex:1;min-width:160px;}
+.field label{font-size:11px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;}
+select,input[type=text]{
+  background:var(--surface2);
+  border:1px solid var(--border2);
+  border-radius:var(--radius-sm);
+  color:var(--text);
+  font-family:'DM Sans',sans-serif;
+  font-size:13px;
+  padding:9px 12px;
+  outline:none;
+  transition:border-color 0.2s,box-shadow 0.2s;
+  width:100%;
+}
+select:focus,input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(79,142,247,0.12);}
+select option{background:#1e2330;}
+
+/* Buttons */
+.btn{
+  padding:9px 18px;font-size:13px;font-weight:500;
+  border-radius:var(--radius-sm);border:1px solid var(--border2);
+  background:var(--surface2);color:var(--text);cursor:pointer;
+  font-family:'DM Sans',sans-serif;
+  transition:all 0.2s;
+  display:inline-flex;align-items:center;gap:6px;
+  position:relative;overflow:hidden;
+}
+.btn::after{content:'';position:absolute;inset:0;background:white;opacity:0;transition:opacity 0.15s;}
+.btn:hover::after{opacity:0.05;}
+.btn:active{transform:scale(0.97);}
+.btn-primary{
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  border-color:transparent;color:#fff;
+}
+.btn-primary:hover{filter:brightness(1.12);}
+.btn-success{background:rgba(74,222,128,0.15);border-color:rgba(74,222,128,0.3);color:var(--green);}
+.btn-success:hover{background:rgba(74,222,128,0.22);}
+.btn-danger{background:rgba(248,113,113,0.12);border-color:rgba(248,113,113,0.25);color:var(--coral);padding:5px 10px;font-size:11px;}
+.btn-danger:hover{background:rgba(248,113,113,0.2);}
+.btn-gold{background:rgba(245,197,66,0.15);border-color:rgba(245,197,66,0.3);color:var(--gold);}
+.btn-gold:hover{background:rgba(245,197,66,0.22);}
+.btn-sm{padding:5px 11px;font-size:12px;}
+.btn-full{width:100%;justify-content:center;}
+
+/* Staff chips */
+.staff-assign-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-top:4px;}
+.staff-chip{
+  background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);
+  padding:12px 14px;cursor:pointer;transition:all 0.2s;
+  position:relative;overflow:hidden;
+}
+.staff-chip::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,var(--accent),var(--accent2));opacity:0;transition:opacity 0.25s;}
+.staff-chip.selected{border-color:var(--accent);}
+.staff-chip.selected::before{opacity:0.12;}
+.staff-chip:hover{border-color:var(--border2);}
+.staff-chip-name{font-size:13px;font-weight:500;position:relative;z-index:1;}
+.staff-chip-role{font-size:11px;color:var(--muted);position:relative;z-index:1;margin-top:2px;}
+
+/* Result box */
+.result-box{
+  border-radius:var(--radius);
+  padding:20px 22px;
+  margin-top:16px;
+  animation:popIn 0.4s cubic-bezier(.34,1.56,.64,1) both;
+  position:relative;overflow:hidden;
+}
+.result-found{background:rgba(74,222,128,0.07);border:1px solid rgba(74,222,128,0.25);}
+.result-none{background:rgba(245,197,66,0.07);border:1px solid rgba(245,197,66,0.25);}
+.result-name{font-family:'Syne',sans-serif;font-size:24px;font-weight:800;margin-bottom:4px;}
+.result-meta{font-size:13px;color:var(--muted);}
+.result-found .result-name{color:var(--green);}
+.result-none .result-name{color:var(--gold);}
+
+/* Badge */
+.badge{display:inline-block;font-size:10px;font-weight:600;padding:3px 8px;border-radius:4px;letter-spacing:0.04em;text-transform:uppercase;}
+.badge-gaa{background:rgba(79,142,247,0.15);color:#7ab3f9;border:1px solid rgba(79,142,247,0.2);}
+.badge-tuition{background:rgba(74,222,128,0.12);color:#6ee7b7;border:1px solid rgba(74,222,128,0.18);}
+.badge-fiduciary{background:rgba(245,197,66,0.12);color:#fcd34d;border:1px solid rgba(245,197,66,0.2);}
+.badge-all{background:rgba(124,92,191,0.15);color:#c4b5fd;border:1px solid rgba(124,92,191,0.2);}
+
+/* Log table */
+.log-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+.log-title{font-family:'Syne',sans-serif;font-size:16px;font-weight:700;}
+.table-wrap{overflow-x:auto;border-radius:var(--radius-sm);border:1px solid var(--border);}
+table{width:100%;border-collapse:collapse;font-size:12.5px;}
+thead{background:var(--surface2);}
+th{padding:10px 12px;text-align:left;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;border-bottom:1px solid var(--border);}
+td{padding:10px 12px;border-bottom:1px solid var(--border);color:var(--text);vertical-align:middle;}
+tr:last-child td{border-bottom:none;}
+tbody tr{transition:background 0.15s;animation:rowIn 0.35s cubic-bezier(.22,1,.36,1) both;}
+tbody tr:hover{background:rgba(255,255,255,0.03);}
+.empty-row td{text-align:center;color:var(--muted2);padding:32px;font-size:13px;}
+
+/* Staff & Office management */
+.manage-card{
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:var(--radius-sm);padding:12px 14px;
+  margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;
+  animation:rowIn 0.3s cubic-bezier(.22,1,.36,1) both;
+}
+.manage-info{flex:1;}
+.manage-name{font-size:13px;font-weight:500;}
+.manage-sub{font-size:11px;color:var(--muted);margin-top:2px;}
+.office-pill-list{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;}
+.opill{font-size:10px;background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:4px;padding:2px 7px;color:var(--muted);}
+
+/* Status indicator */
+.status-dot{width:7px;height:7px;border-radius:50%;display:inline-block;margin-right:5px;vertical-align:middle;}
+.dot-green{background:var(--green);box-shadow:0 0 6px var(--green);}
+
+/* Alert modal */
+.alert-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:1000;
+  display:flex;align-items:center;justify-content:center;
+  animation:fadeIn 0.25s both;
+}
+.alert-box{
+  background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius);
+  padding:28px 32px;max-width:420px;width:90%;text-align:center;
+  animation:popIn 0.4s cubic-bezier(.34,1.56,.64,1) both;
+  box-shadow:var(--shadow);
+}
+.alert-icon{font-size:40px;margin-bottom:12px;}
+.alert-title{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;margin-bottom:8px;}
+.alert-body{font-size:14px;color:var(--muted);line-height:1.6;margin-bottom:20px;}
+.alert-box .btn{min-width:120px;}
+
+/* Divider */
+hr{border:none;border-top:1px solid var(--border);margin:16px 0;}
+
+/* Animations */
+@keyframes slideDown{from{opacity:0;transform:translateY(-16px);}to{opacity:1;transform:translateY(0);}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px);}to{opacity:1;transform:translateY(0);}}
+@keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+@keyframes popIn{from{opacity:0;transform:scale(0.88);}to{opacity:1;transform:scale(1);}}
+@keyframes rowIn{from{opacity:0;transform:translateX(-8px);}to{opacity:1;transform:translateX(0);}}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.6;}}
+@keyframes shimmer{0%{background-position:-200% center;}100%{background-position:200% center;}}
+
+/* 3D card tilt effect on result */
+.tilt-card{
+  transition:transform 0.15s ease;
+  transform-style:preserve-3d;
+}
+
+/* Record form row */
+.record-row{
+  display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;
+  background:rgba(79,142,247,0.06);border:1px solid rgba(79,142,247,0.15);
+  border-radius:var(--radius-sm);padding:14px;margin-top:12px;
+}
+.record-row .field{min-width:120px;}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-track{background:var(--surface);}
+::-webkit-scrollbar-thumb{background:var(--surface3);border-radius:3px;}
+
+/* Toast */
+.toast{
+  position:fixed;bottom:24px;right:24px;z-index:999;
+  background:var(--surface2);border:1px solid var(--border2);
+  border-radius:var(--radius-sm);padding:12px 18px;
+  font-size:13px;font-weight:500;
+  animation:slideToast 0.35s cubic-bezier(.22,1,.36,1) both;
+  box-shadow:var(--shadow);
+  display:flex;align-items:center;gap:8px;
+}
+.toast.success{border-color:rgba(74,222,128,0.35);color:var(--green);}
+.toast.warning{border-color:rgba(245,197,66,0.35);color:var(--gold);}
+@keyframes slideToast{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}
+
+.highlight-glow{animation:glow 1.5s ease-in-out infinite alternate;}
+@keyframes glow{from{box-shadow:0 0 8px rgba(79,142,247,0.3);}to{box-shadow:0 0 24px rgba(79,142,247,0.6);}}
+</style>
+</head>
+<body>
+
+<div class="app-wrap">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-left">
+      <h1>⬡ Officer Buddy</h1>
+      <p>Budget Office · Document Routing System</p>
+    </div>
+    <div class="time-badge" id="clock">--:--:--</div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('route')"><span>📋 Route Document</span></button>
+    <button class="tab" onclick="switchTab('log')"><span>📂 Document Log</span></button>
+    <button class="tab" onclick="switchTab('staff')"><span>👥 Staff</span></button>
+    <button class="tab" onclick="switchTab('offices')"><span>🏢 Offices</span></button>
+  </div>
+
+  <!-- ROUTE TAB -->
+  <div id="sec-route" class="section active">
+    <div class="card">
+      <div class="card-title">Incoming / Outgoing Document</div>
+      <div class="field-row">
+        <div class="field">
+          <label>From / To (Office or Unit)</label>
+          <select id="r-office" onchange="doRoute()">
+            <option value="">— select office —</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Document type</label>
+          <select id="r-doctype" onchange="doRoute()">
+            <option value="">— select type —</option>
+            <option>Budget Request / DBM Document</option>
+            <option>Disbursement Voucher</option>
+            <option>Memorandum / Letter</option>
+            <option>Purchase Order / Procurement Document</option>
+            <option>Report / Financial Statement</option>
+          </select>
+        </div>
+      </div>
+      <div class="field" style="margin-bottom:0">
+        <label>Document reference / title (optional)</label>
+        <input type="text" id="r-docref" placeholder="e.g. DV No. 2026-001, Budget Request from OVPAA…">
+      </div>
+    </div>
+
+    <div id="route-result"></div>
+  </div>
+
+  <!-- LOG TAB -->
+  <div id="sec-log" class="section">
+    <div class="card">
+      <div class="log-header">
+        <div class="log-title">Document Log</div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-sm" onclick="clearLog()" style="color:var(--coral)">🗑 Clear log</button>
+          <button class="btn btn-gold btn-sm" onclick="exportPDF()">⬇ Download PDF</button>
+        </div>
+      </div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:12px;">
+        <span class="status-dot dot-green"></span>
+        <span id="log-count">0 records</span> · Auto-saved locally
+      </div>
+      <div class="table-wrap">
+        <table id="log-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Date & time</th>
+              <th>Office / unit</th>
+              <th>Fund</th>
+              <th>Assigned to</th>
+              <th>Document type</th>
+              <th>Reference</th>
+              <th>Direction</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="log-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- STAFF TAB -->
+  <div id="sec-staff" class="section">
+    <div class="card">
+      <div class="card-title">Add staff member</div>
+      <div class="field-row">
+        <div class="field">
+          <label>Full name</label>
+          <input type="text" id="s-name" placeholder="e.g. Maria Santos">
+        </div>
+        <div class="field">
+          <label>Position / designation</label>
+          <input type="text" id="s-pos" placeholder="e.g. Budget Officer II">
+        </div>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="addStaff()">+ Add staff</button>
+    </div>
+    <div id="staff-list"></div>
+  </div>
+
+  <!-- OFFICES TAB -->
+  <div id="sec-offices" class="section">
+    <div class="card">
+      <div class="card-title">Assign office to staff member</div>
+      <div class="field-row">
+        <div class="field">
+          <label>Office / unit name</label>
+          <input type="text" id="o-name" placeholder="e.g. OVPAA, HR, Registrar…">
+        </div>
+        <div class="field">
+          <label>Fund source</label>
+          <select id="o-fund">
+            <option value="GAA">GAA</option>
+            <option value="Tuition">STF – Tuition</option>
+            <option value="Fiduciary">STF – Fiduciary</option>
+            <option value="All">All funds</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Assigned to</label>
+          <select id="o-staff"><option value="">— select staff —</option></select>
+        </div>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="addOffice()">+ Assign office</button>
+    </div>
+    <div id="offices-list"></div>
+  </div>
+</div>
+
+<!-- Alert overlay -->
+<div id="alert-overlay" class="alert-overlay" style="display:none">
+  <div class="alert-box">
+    <div class="alert-icon">🔔</div>
+    <div class="alert-title" id="alert-title">Reminder</div>
+    <div class="alert-body" id="alert-body"></div>
+    <div style="display:flex;gap:10px;justify-content:center">
+      <button class="btn btn-gold" onclick="downloadAndDismiss()">⬇ Download PDF now</button>
+      <button class="btn" onclick="dismissAlert()">Dismiss</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── DEFAULT DATA ───────────────────────────────────────────────────────────
+const DEFAULT_STAFF = [
+  {id:1, name:"Ma'am Che2",   pos:"Budget Office Staff"},
+  {id:2, name:"Ma'am April",  pos:"Budget Office Staff"},
+  {id:3, name:"Ma'am Maris",  pos:"Budget Office Staff"},
+  {id:4, name:"Ma'am Ems",    pos:"Budget Office Staff"},
+  {id:5, name:"Sir Ryan",     pos:"Budget Office Staff"},
+];
+
+const DEFAULT_OFFICES = [
+  // Che2 — all under Tuition
+  {id:101,name:"FACULTY AND STAFF DEVT",          fund:"Tuition",   staffId:1},
+  {id:102,name:"STUDENT DEVELOPMENT",             fund:"Tuition",   staffId:1},
+  {id:103,name:"CURRICULUM DEVT.",                fund:"Tuition",   staffId:1},
+  {id:104,name:"FACILITIES DEVELOPMENT",          fund:"Tuition",   staffId:1},
+  {id:105,name:"RESEARCH SERVICES",               fund:"Tuition",   staffId:1},
+  {id:106,name:"EXTENSION SERVICES",              fund:"Tuition",   staffId:1},
+  {id:107,name:"ADMINISTRATIVE SERVICES",         fund:"Tuition",   staffId:1},
+  {id:108,name:"PRODUCTION SERVICES",             fund:"Tuition",   staffId:1},
+  {id:109,name:"MANDATORY RESERVE",               fund:"Tuition",   staffId:1},
+  {id:110,name:"COLLEGE WIDE COMMON FUND",        fund:"Tuition",   staffId:1},
+  {id:111,name:"SCHOOL OF GRADUATE STUDIES",      fund:"Tuition",   staffId:1},
+  {id:112,name:"SCHOOL OF LAW",                   fund:"Tuition",   staffId:1},
+  // April — all under Fiduciary
+  {id:201,name:"RLE FEE",                         fund:"Fiduciary", staffId:2},
+  {id:202,name:"AFFILIATION FEE",                 fund:"Fiduciary", staffId:2},
+  {id:203,name:"NSTP OFFICE",                     fund:"Fiduciary", staffId:2},
+  {id:204,name:"ADMISSION FEE",                   fund:"Fiduciary", staffId:2},
+  {id:205,name:"ATHLETIC FEES",                   fund:"Fiduciary", staffId:2},
+  {id:206,name:"SCUAA FEE",                       fund:"Fiduciary", staffId:2},
+  {id:207,name:"MASTS FEE",                       fund:"Fiduciary", staffId:2},
+  {id:208,name:"INTERNET FEE",                    fund:"Fiduciary", staffId:2},
+  {id:209,name:"TECHNOLOGY FEE",                  fund:"Fiduciary", staffId:2},
+  {id:210,name:"CS LAB FEE",                      fund:"Fiduciary", staffId:2},
+  {id:211,name:"CULTURAL FEE",                    fund:"Fiduciary", staffId:2},
+  {id:212,name:"STUDENT PUBLICATION FEE",         fund:"Fiduciary", staffId:2},
+  {id:213,name:"GRADUATION FEES",                 fund:"Fiduciary", staffId:2},
+  {id:214,name:"GUIDANCE AND COUNSELING OFFICE",  fund:"Fiduciary", staffId:2},
+  {id:215,name:"HANDBOOK FEES",                   fund:"Fiduciary", staffId:2},
+  {id:216,name:"SCIENCE LAB FEE",                 fund:"Fiduciary", staffId:2},
+  {id:217,name:"BSA LAB - AGRI LAB",              fund:"Fiduciary", staffId:2},
+  {id:218,name:"SKILL'S LAB FEE (NURSING)",       fund:"Fiduciary", staffId:2},
+  {id:219,name:"CRIM-LAB",                        fund:"Fiduciary", staffId:2},
+  {id:220,name:"FORESTRY LAB FEE",                fund:"Fiduciary", staffId:2},
+  {id:221,name:"HRM LAB FEE",                     fund:"Fiduciary", staffId:2},
+  {id:222,name:"BSCE LAB",                        fund:"Fiduciary", staffId:2},
+  {id:223,name:"BS INDTECH FEE",                  fund:"Fiduciary", staffId:2},
+  {id:224,name:"BSES LAB FEE",                    fund:"Fiduciary", staffId:2},
+  {id:225,name:"LIBRARY FEE",                     fund:"Fiduciary", staffId:2},
+  {id:226,name:"LIBRARY ID FEE",                  fund:"Fiduciary", staffId:2},
+  {id:227,name:"MEDICAL AND DENTAL / COLLEGE CLINIC", fund:"Fiduciary", staffId:2},
+  {id:228,name:"REGISTRATION FEE",                fund:"Fiduciary", staffId:2},
+  {id:229,name:"SCHOOL ID FEE",                   fund:"Fiduciary", staffId:2},
+  // Maris
+  {id:301,name:"REGULAR AGENCY FUND",             fund:"GAA",       staffId:3},
+  {id:302,name:"GAA",                             fund:"GAA",       staffId:3},
+  {id:303,name:"FROM VPAA",                       fund:"GAA",       staffId:3},
+  {id:304,name:"FROM ADMIN",                      fund:"GAA",       staffId:3},
+  {id:305,name:"RESEARCH",                        fund:"GAA",       staffId:3},
+  {id:306,name:"EXTENSION",                       fund:"GAA",       staffId:3},
+  // Ems
+  {id:401,name:"EXTERNAL FUNDS",                  fund:"All",       staffId:4},
+  {id:402,name:"SCHOLARSHIP FUNDS",               fund:"All",       staffId:4},
+  // Ryan
+  {id:501,name:"UNDETERMINED",                    fund:"All",       staffId:5},
+];
+
+// ─── STATE ───────────────────────────────────────────────────────────────────
+let state = { staff:[], offices:[], log:[] };
+
+const DATA_VERSION='v3';
+function save(){ localStorage.setItem('ob2_state', JSON.stringify({...state,_v:DATA_VERSION})); }
+function load(){
+  try{
+    const s=localStorage.getItem('ob2_state');
+    if(s){
+      const parsed=JSON.parse(s);
+      if(parsed._v!==DATA_VERSION){
+        state.staff=[...DEFAULT_STAFF];state.offices=[...DEFAULT_OFFICES];state.log=parsed.log||[];save();return;
+      }
+      state=parsed;
+    } else { state.staff=[...DEFAULT_STAFF];state.offices=[...DEFAULT_OFFICES];save(); }
+    if(!state.log) state.log=[];
+    if(!state.staff||state.staff.length===0){ state.staff=[...DEFAULT_STAFF]; }
+    if(!state.offices||state.offices.length===0){ state.offices=[...DEFAULT_OFFICES]; }
+  }catch(e){ state={staff:[...DEFAULT_STAFF],offices:[...DEFAULT_OFFICES],log:[]}; }
+}
+load();
+
+// ─── CLOCK & 5PM REMINDER ────────────────────────────────────────────────────
+let alertShown = false;
+let warnShown  = false;
+function tick(){
+  const now = new Date();
+  const h=String(now.getHours()).padStart(2,'0');
+  const m=String(now.getMinutes()).padStart(2,'0');
+  const s=String(now.getSeconds()).padStart(2,'0');
+  document.getElementById('clock').textContent=`${h}:${m}:${s}`;
+  const totalMin = now.getHours()*60+now.getMinutes();
+  if(totalMin===16*60+50 && !warnShown){ warnShown=true; showAlert('warn'); }
+  if(totalMin===17*60 && !alertShown){ alertShown=true; showAlert('deadline'); }
+  if(totalMin<16*60+50){ warnShown=false; alertShown=false; }
+}
+setInterval(tick,1000); tick();
+
+function showAlert(type){
+  const overlay=document.getElementById('alert-overlay');
+  if(type==='warn'){
+    document.getElementById('alert-title').textContent='📌 10-Minute Warning';
+    document.getElementById('alert-body').innerHTML='It\'s almost <strong>5:00 PM</strong>! Please remember to download the Document Log as PDF before end of office hours.';
+  } else {
+    document.getElementById('alert-title').textContent='🔔 End of Day — Download Now!';
+    document.getElementById('alert-body').innerHTML='It\'s <strong>5:00 PM</strong>. Please download your document log now to keep a record for today\'s transactions.';
+  }
+  overlay.style.display='flex';
+}
+function dismissAlert(){ document.getElementById('alert-overlay').style.display='none'; }
+function downloadAndDismiss(){ dismissAlert(); exportPDF(); }
+
+// ─── TAB SWITCHING ────────────────────────────────────────────────────────────
+function switchTab(t){
+  ['route','log','staff','offices'].forEach((id,i)=>{
+    document.querySelectorAll('.tab')[i].classList.toggle('active',id===t);
+    const el=document.getElementById('sec-'+id);
+    el.classList.toggle('active',id===t);
+  });
+  renderAll();
+}
+
+// ─── ROUTING ─────────────────────────────────────────────────────────────────
+function doRoute(){
+  const office = document.getElementById('r-office').value;
+  const doctype= document.getElementById('r-doctype').value;
+  const docref = document.getElementById('r-docref').value.trim();
+  const el     = document.getElementById('route-result');
+
+  if(!office){ el.innerHTML=''; return; }
+
+  const match = state.offices.find(o=>o.name===office);
+  if(!match){ el.innerHTML=`<div class="result-box result-none tilt-card"><div style="font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:6px;">⚠ No assignment</div><div class="result-name">Unassigned</div><div class="result-meta">This office has no staff assigned yet. Add it under the Offices tab.</div></div>`; return; }
+
+  const staff  = state.staff.find(s=>s.id===match.staffId);
+  const fundBadge = match.fund==='GAA'?'badge-gaa':match.fund==='Tuition'?'badge-tuition':match.fund==='Fiduciary'?'badge-fiduciary':'badge-all';
+  const fundLabel = match.fund==='Tuition'?'STF – Tuition':match.fund==='Fiduciary'?'STF – Fiduciary':match.fund;
+
+  el.innerHTML=`
+  <div class="result-box result-found tilt-card">
+    <div style="font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:6px;"><span class="status-dot dot-green"></span>Responsible staff</div>
+    <div class="result-name">${staff?staff.name:'Unknown'}</div>
+    <div class="result-meta">${staff&&staff.pos?staff.pos+' · ':''}<strong>${office}</strong> <span class="badge ${fundBadge}" style="margin-left:4px">${fundLabel}</span></div>
+    ${doctype||docref?`<div style="margin-top:8px;font-size:12px;color:var(--muted)">${doctype?'Type: '+doctype:''}${docref?' — Ref: '+docref:''}</div>`:''}
+    <div class="record-row">
+      <div class="field" style="min-width:120px">
+        <label>Direction</label>
+        <select id="rec-dir">
+          <option value="Incoming">Incoming</option>
+          <option value="Outgoing">Outgoing</option>
+        </select>
+      </div>
+      <div class="field" style="flex:2">
+        <label>Notes (optional)</label>
+        <input type="text" id="rec-notes" placeholder="Additional remarks…">
+      </div>
+      <div>
+        <label style="font-size:11px;color:transparent">.</label>
+        <button class="btn btn-success btn-full" onclick="recordDoc('${office}','${match.fund}',${staff?staff.id:0})" style="white-space:nowrap">✔ Record document</button>
+      </div>
+    </div>
+  </div>`;
+  addTilt();
+}
+
+// ─── RECORD DOCUMENT ─────────────────────────────────────────────────────────
+function recordDoc(office, fund, staffId){
+  const doctype = document.getElementById('r-doctype').value||'—';
+  const docref  = document.getElementById('r-docref').value.trim()||'—';
+  const dir     = document.getElementById('rec-dir').value;
+  const notes   = document.getElementById('rec-notes').value.trim();
+  const staff   = state.staff.find(s=>s.id===staffId);
+  const now     = new Date();
+  const ts      = now.toLocaleDateString('en-PH',{month:'short',day:'2-digit',year:'numeric'})+' '+now.toLocaleTimeString('en-PH',{hour:'2-digit',minute:'2-digit'});
+
+  state.log.unshift({
+    id: Date.now(),
+    ts, office, fund,
+    staffName: staff?staff.name:'Unknown',
+    doctype, docref, dir, notes
+  });
+  save();
+  toast('Document recorded ✔', 'success');
+  document.getElementById('r-docref').value='';
+  document.getElementById('r-office').value='';
+  document.getElementById('r-doctype').value='';
+  document.getElementById('route-result').innerHTML='';
+  renderLogTable();
+}
+
+// ─── LOG TABLE ────────────────────────────────────────────────────────────────
+function renderLogTable(){
+  const tbody = document.getElementById('log-body');
+  document.getElementById('log-count').textContent=`${state.log.length} record${state.log.length!==1?'s':''}`;
+  if(!state.log.length){
+    tbody.innerHTML=`<tr class="empty-row"><td colspan="9">No documents recorded yet</td></tr>`;
+    return;
+  }
+  const fundBadge=f=>f==='GAA'?'badge-gaa':f==='Tuition'?'badge-tuition':f==='Fiduciary'?'badge-fiduciary':'badge-all';
+  tbody.innerHTML=state.log.map((r,i)=>`
+    <tr style="animation-delay:${Math.min(i,12)*0.03}s">
+      <td style="color:var(--muted2);font-size:11px">${state.log.length-i}</td>
+      <td style="white-space:nowrap;font-size:11px;color:var(--muted)">${r.ts}</td>
+      <td style="font-weight:500;font-size:12px">${r.office}</td>
+      <td><span class="badge ${fundBadge(r.fund)}">${r.fund==='Tuition'?'STF-T':r.fund==='Fiduciary'?'STF-F':r.fund}</span></td>
+      <td style="font-size:12px">${r.staffName}</td>
+      <td style="font-size:11px;color:var(--muted)">${r.doctype}</td>
+      <td style="font-size:11px;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${r.docref}">${r.docref}</td>
+      <td><span style="font-size:11px;font-weight:600;color:${r.dir==='Incoming'?'var(--teal)':'var(--gold)'}">${r.dir==='Incoming'?'↓ In':'↑ Out'}</span></td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteLog(${r.id})">✕</button></td>
+    </tr>`).join('');
+}
+
+function deleteLog(id){
+  state.log=state.log.filter(r=>r.id!==id);
+  save(); renderLogTable();
+}
+function clearLog(){
+  if(!state.log.length) return;
+  if(confirm('Clear all log entries? This cannot be undone.')) { state.log=[]; save(); renderLogTable(); toast('Log cleared','warning'); }
+}
+
+// ─── PDF EXPORT ───────────────────────────────────────────────────────────────
+function exportPDF(){
+  if(!state.log.length){ toast('No records to export','warning'); return; }
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+  const now=new Date();
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(14);
+  doc.text('Budget Office — Document Log',14,14);
+  doc.setFont('helvetica','normal');
+  doc.setFontSize(9);
+  doc.text(`Printed: ${now.toLocaleDateString('en-PH',{weekday:'long',year:'numeric',month:'long',day:'numeric'})} ${now.toLocaleTimeString('en-PH')}`,14,20);
+  doc.autoTable({
+    startY:26,
+    head:[['#','Date & Time','Office / Unit','Fund','Assigned To','Document Type','Reference','Direction','Notes']],
+    body:state.log.map((r,i)=>[state.log.length-i,r.ts,r.office,r.fund==='Tuition'?'STF-Tuition':r.fund==='Fiduciary'?'STF-Fiduciary':r.fund,r.staffName,r.doctype,r.docref,r.dir,r.notes||'']),
+    styles:{fontSize:7.5,cellPadding:2.5},
+    headStyles:{fillColor:[20,25,40],textColor:255,fontStyle:'bold'},
+    alternateRowStyles:{fillColor:[245,247,252]},
+    columnStyles:{0:{cellWidth:8},1:{cellWidth:30},6:{cellWidth:28}},
+    margin:{left:14,right:14},
+  });
+  const dateStr=`${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}`;
+  doc.save(`BudgetOffice_DocLog_${dateStr}.pdf`);
+  toast('PDF downloaded ✔','success');
+}
+
+// ─── STAFF MANAGEMENT ─────────────────────────────────────────────────────────
+function addStaff(){
+  const name=document.getElementById('s-name').value.trim();
+  const pos=document.getElementById('s-pos').value.trim();
+  if(!name){ toast('Please enter a name','warning'); return; }
+  state.staff.push({id:Date.now(),name,pos});
+  document.getElementById('s-name').value='';
+  document.getElementById('s-pos').value='';
+  save(); renderAll();
+}
+function removeStaff(id){
+  if(!confirm('Remove this staff member? Their office assignments will also be removed.')) return;
+  state.staff=state.staff.filter(s=>s.id!==id);
+  state.offices=state.offices.filter(o=>o.staffId!==id);
+  save(); renderAll();
+}
+
+function renderStaffList(){
+  const el=document.getElementById('staff-list');
+  if(!state.staff.length){ el.innerHTML=`<div style="text-align:center;padding:24px;color:var(--muted2);font-size:13px;">No staff added yet</div>`; return; }
+  el.innerHTML=state.staff.map((s,i)=>{
+    const offices=state.offices.filter(o=>o.staffId===s.id);
+    return `<div class="manage-card" style="animation-delay:${i*0.05}s">
+      <div class="manage-info">
+        <div class="manage-name">${s.name}</div>
+        ${s.pos?`<div class="manage-sub">${s.pos}</div>`:''}
+        <div class="office-pill-list">${offices.slice(0,8).map(o=>`<span class="opill">${o.name}</span>`).join('')}${offices.length>8?`<span class="opill">+${offices.length-8} more</span>`:''}</div>
+      </div>
+      <button class="btn btn-danger btn-sm" onclick="removeStaff(${s.id})">✕</button>
+    </div>`;
+  }).join('');
+}
+
+// ─── OFFICE MANAGEMENT ────────────────────────────────────────────────────────
+function addOffice(){
+  const name=document.getElementById('o-name').value.trim().toUpperCase();
+  const fund=document.getElementById('o-fund').value;
+  const staffId=parseInt(document.getElementById('o-staff').value);
+  if(!name){ toast('Please enter an office name','warning'); return; }
+  if(!staffId){ toast('Please select a staff member','warning'); return; }
+  state.offices.push({id:Date.now(),name,fund,staffId});
+  document.getElementById('o-name').value='';
+  save(); renderAll();
+}
+function removeOffice(id){
+  state.offices=state.offices.filter(o=>o.id!==id);
+  save(); renderAll();
+}
+
+function renderOfficesList(){
+  const el=document.getElementById('offices-list');
+  if(!state.offices.length){ el.innerHTML=`<div style="text-align:center;padding:24px;color:var(--muted2);font-size:13px;">No offices assigned yet</div>`; return; }
+  const fundBadge=f=>f==='GAA'?'badge-gaa':f==='Tuition'?'badge-tuition':f==='Fiduciary'?'badge-fiduciary':'badge-all';
+  el.innerHTML=state.offices.map((o,i)=>{
+    const staff=state.staff.find(s=>s.id===o.staffId);
+    return `<div class="manage-card" style="animation-delay:${i*0.03}s">
+      <div class="manage-info">
+        <div class="manage-name">${o.name}</div>
+        <div class="manage-sub" style="margin-top:3px">
+          <span class="badge ${fundBadge(o.fund)}" style="margin-right:6px">${o.fund==='Tuition'?'STF-Tuition':o.fund==='Fiduciary'?'STF-Fiduciary':o.fund}</span>
+          → ${staff?staff.name:'Unknown'}
+        </div>
+      </div>
+      <button class="btn btn-danger btn-sm" onclick="removeOffice(${o.id})">✕</button>
+    </div>`;
+  }).join('');
+}
+
+// ─── DROPDOWNS ────────────────────────────────────────────────────────────────
+function renderDropdowns(){
+  const names=[...new Set(state.offices.map(o=>o.name))].sort();
+  const cur=document.getElementById('r-office').value;
+  document.getElementById('r-office').innerHTML=`<option value="">— select office —</option>`+names.map(n=>`<option value="${n}"${n===cur?' selected':''}>${n}</option>`).join('');
+  const staffOpts=state.staff.map(s=>`<option value="${s.id}">${s.name}</option>`).join('');
+  document.getElementById('o-staff').innerHTML=`<option value="">— select staff —</option>`+staffOpts;
+}
+
+// ─── RENDER ALL ───────────────────────────────────────────────────────────────
+function renderAll(){
+  renderDropdowns();
+  renderStaffList();
+  renderOfficesList();
+  renderLogTable();
+}
+
+// ─── TOAST ────────────────────────────────────────────────────────────────────
+function toast(msg, type='success'){
+  const el=document.createElement('div');
+  el.className=`toast ${type}`;
+  el.textContent=msg;
+  document.body.appendChild(el);
+  setTimeout(()=>{ el.style.transition='opacity 0.4s'; el.style.opacity='0'; setTimeout(()=>el.remove(),400); },2500);
+}
+
+// ─── 3D TILT ─────────────────────────────────────────────────────────────────
+function addTilt(){
+  const el=document.querySelector('.tilt-card');
+  if(!el) return;
+  el.addEventListener('mousemove',e=>{
+    const rect=el.getBoundingClientRect();
+    const x=((e.clientX-rect.left)/rect.width-0.5)*12;
+    const y=((e.clientY-rect.top)/rect.height-0.5)*-10;
+    el.style.transform=`perspective(600px) rotateX(${y}deg) rotateY(${x}deg) scale(1.01)`;
+  });
+  el.addEventListener('mouseleave',()=>{ el.style.transform=''; });
+}
+
+renderAll();
+</script>
+</body>
+</html>
